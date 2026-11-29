@@ -215,6 +215,7 @@ const COLS=[{id:"todo",n:"To do",c:"#8aa3a6"},{id:"doing",n:"In progress",c:"#1f
 const DEPT={web:["Web & Funnel","#1fa5a8"],brand:["Brand & Creative","#7b61ff"],social:["Social Media","#e0559a"],growth:["Growth & Paid Ads","#e8861c"],ops:["Admin & Ops","#5d7477"]};
 const PHASE={audit:"Audit",rebuild:"Rebuild",scale:"Scale"};
 const PRI={high:"High",med:"Medium",low:"Low"};
+const DEFAULT_TEAM={members:["Mohamed Galal","Nancy","Haneen","Hana"],projects:["Dr. Nourhan","Dr. Tarek Saeed","Be Plus","Dr. Mahmoud Fata","Bright n Beauty","Ortholearn","Dr. Mohamed Sherif"]};
 const AVC=["#1fa5a8","#7b61ff","#e0559a","#e8861c","#2f80ed","#22a061","#c2410c","#0e7490"];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -372,7 +373,7 @@ const timer=setTimeout(()=>{if(!live)note("Can't reach the shared board yet — 
 const startHint=()=>note(team.members.length?"":"Start by adding your team members and clients in “Team & clients”.");
 (async()=>{
   try{db=await claude.use("db")}catch(_){db=null}
-  if(!db){clearTimeout(timer);note("Not connected to shared storage here — changes won't be saved. Open the board from its claude.ai link while signed in.");return}
+  if(!db){clearTimeout(timer);team={members:DEFAULT_TEAM.members.slice(),projects:DEFAULT_TEAM.projects.slice()};fillSelects();renderTeam();render();note("This copy can't save — tasks you add here disappear when you reload. Use the team's claude.ai link to save tasks.");return}
   const clean=d=>{const x=d.data()||{};return{id:d.id,title:String(x.title||"Untitled"),notes:String(x.notes||""),who:String(x.who||""),proj:String(x.proj||""),
     dept:DEPT[x.dept]?x.dept:"",ph:PHASE[x.ph]?x.ph:"",pri:PRI[x.pri]?x.pri:"med",due:/^\d{4}-\d{2}-\d{2}$/.test(x.due||"")?x.due:"",
     st:COLS.some(c=>c.id===x.st)?x.st:"todo",created:+x.created||0,upd:+x.upd||0}};
