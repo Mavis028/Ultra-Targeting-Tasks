@@ -158,7 +158,6 @@ label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
     <button type="button" data-view="board" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>Board</button>
     <button type="button" data-view="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>List</button>
   </div></div>
-  <div class="grp"><h4>Departments</h4><div class="nav" id="deptNav"></div></div>
   <div class="grp"><h4>Clients</h4><div class="nav" id="clientNav"></div></div>
   <button class="set" id="teamBtn" type="button">Team &amp; clients</button>
 </aside>
@@ -263,8 +262,6 @@ function render(){
     .map(([l,v,i,c])=>`<div class="kpi ${c}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${I[i]}</svg></span><div><b>${v}</b><span>${l}</span></div></div>`).join("");
   // sidebar
   const cnt=f=>b.filter(t=>t.st!=="done"&&f(t)).length;
-  $("#deptNav").innerHTML=`<button type="button" data-dept="" class="${fDept?"":"on"}"><i style="background:#b9cbcc"></i>All departments<span class="n">${cnt(()=>true)}</span></button>`+
-    Object.entries(DEPT).map(([k,v])=>`<button type="button" data-dept="${k}" class="${fDept===k?"on":""}"><i style="background:${v[1]}"></i>${v[0]}<span class="n">${cnt(t=>t.dept===k)}</span></button>`).join("");
   $("#clientNav").innerHTML=team.projects.length?team.projects.map(p=>`<button type="button" data-client="${esc(p)}" class="${fClient===p?"on":""}">${esc(p)}<span class="n">${cnt(t=>t.proj===p)}</span></button>`).join(""):
     `<button type="button" data-open-team>+ Add your clients</button>`;
   $("#active").innerHTML=[fDept?["dept",DEPT[fDept][0]]:null,fClient?["client",fClient]:null].filter(Boolean)
