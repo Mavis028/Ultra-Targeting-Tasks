@@ -189,7 +189,7 @@ label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
     </div>
   </div>
   <section id="boardWrap"><div class="board" id="board"></div></section>
-  <section id="listWrap" hidden><div class="list"><table><thead><tr><th>Task</th><th>Client</th><th>Department</th><th>Owner</th><th>Due</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+  <section id="listWrap" hidden><div class="list"><table><thead><tr><th>Task</th><th>Client</th><th>Owner</th><th>Due</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 </main>
 </div>
 
@@ -198,9 +198,9 @@ label{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mut)}
   <form class="f" id="tf">
     <input id="t_title" required maxlength="160" placeholder="Task name" aria-label="Task name">
     <label>Notes<textarea id="t_notes" maxlength="4000" placeholder="Brief, links, checklist…"></textarea></label>
-    <div class="row"><label>Client<select id="t_proj"></select></label><label>Department<select id="t_dept"></select></label></div>
-    <div class="row"><label>Owner<select id="t_who"></select></label><label>Due date<input id="t_due" type="date"></label></div>
-    <div class="row"><label>Priority<select id="t_pri"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></label><label>Status<select id="t_st"></select></label></div>
+    <div class="row"><label>Client<select id="t_proj"></select></label><label>Owner<select id="t_who"></select></label></div>
+    <div class="row"><label>Due date<input id="t_due" type="date"></label><label>Priority<select id="t_pri"><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option></select></label></div>
+    <label>Status<select id="t_st"></select></label>
     <div class="acts"><button class="btn del" type="button" id="t_del">Delete</button>
       <div class="r"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Save task</button></div></div>
   </form>
@@ -261,7 +261,6 @@ function fillSelects(){
   keep($("#fm"),'<option value="">Everyone’s tasks</option>'+team.members.map(x=>`<option value="${esc(x)}">${esc(x)}’s tasks</option>`).join("")+'<option value="__none">Unassigned</option>');
   keep($("#t_who"),'<option value="">Unassigned</option>'+opts(team.members));
   keep($("#t_proj"),'<option value="">No client</option>'+opts(team.projects));
-  $("#t_dept").innerHTML='<option value="">None</option>'+Object.entries(DEPT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
   $("#t_st").innerHTML=COLS.map(c=>`<option value="${c.id}">${c.n}</option>`).join("");
 }
 function base(){const q=$("#q").value.trim().toLowerCase(),fm=$("#fm").value,fr=$("#fr").value;
@@ -286,7 +285,7 @@ function render(){
   $("#clientNav").innerHTML=team.projects.length?team.projects.map(p=>`<button type="button" data-client="${esc(p)}" class="${fClient===p?"on":""}">${esc(p)}<span class="n">${cnt(t=>t.proj===p)}</span></button>`).join(""):
     `<button type="button" data-open-team>+ Add your clients</button>`;
   $("#active").innerHTML=[fDept?["dept",DEPT[fDept][0]]:null,fClient?["client",fClient]:null].filter(Boolean)
-    .map(([k,l])=>`<span class="pill">${esc(l)}<button type="button" data-clear="${k}" aria-label="Clear filter">×</button></span>`).join("")||`<span style="color:var(--mut);font-size:14px">Showing all departments and clients</span>`;
+    .map(([k,l])=>`<span class="pill">${esc(l)}<button type="button" data-clear="${k}" aria-label="Clear filter">×</button></span>`).join("")||`<span style="color:var(--mut);font-size:14px">Showing all clients</span>`;
   $("#hello").textContent=fClient||(fDept?DEPT[fDept][0]:"Team board");
   document.querySelectorAll("#views button").forEach(x=>x.classList.toggle("on",x.dataset.view===view));
   $("#boardWrap").hidden=view!=="board";$("#listWrap").hidden=view!=="list";
@@ -296,7 +295,6 @@ function render(){
       const list=vis.filter(t=>t.st===c.id).sort(c.id==="done"?(a,b)=>(b.upd||0)-(a.upd||0):sortT);
       return`<section class="col" data-col="${c.id}" aria-label="${c.n}"><div class="colh"><i style="background:${c.c}"></i><h2>${c.n}</h2><span class="c">${list.length}</span>${c.id!=="done"?`<button type="button" data-add="${c.id}" aria-label="Add task to ${c.n}">+</button>`:""}</div>
       ${list.map(t=>`<article class="card ${t.st==="done"?"done":""}" draggable="true" data-id="${esc(t.id)}" tabindex="0">
-        ${t.dept?`<div class="top">${deptHtml(t)}</div>`:""}
         <h3>${esc(t.title)}</h3>
         ${t.proj?`<div class="cl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>${esc(t.proj)}</div>`:""}
         <div class="cf">${dueHtml(t)}<span class="flag ${t.pri}" title="${PRI[t.pri]} priority"><i></i><i></i><i></i></span>
@@ -306,10 +304,10 @@ function render(){
     const ord=Object.fromEntries(COLS.map((c,i)=>[c.id,i]));
     const rows=vis.slice().sort((a,b)=>(ord[a.st]-ord[b.st])||sortT(a,b));
     $("#rows").innerHTML=rows.map(t=>{const c=COLS.find(x=>x.id===t.st);
-      return`<tr data-id="${esc(t.id)}"><td><b>${esc(t.title)}</b></td><td>${esc(t.proj)||"—"}</td><td>${deptHtml(t)||"—"}</td>
+      return`<tr data-id="${esc(t.id)}"><td><b>${esc(t.title)}</b></td><td>${esc(t.proj)||"—"}</td>
       <td><span class="who">${av(t.who)}${esc(t.who)||"Unassigned"}</span></td><td>${dueHtml(t)||"—"}</td>
       <td><span class="st" style="background:${tint(c.c,.14)};color:${c.c}"><i style="background:${c.c}"></i>${c.n}</span></td></tr>`}).join("")||
-      `<tr><td colspan="6" style="text-align:center;color:var(--mut);padding:30px">No tasks match.</td></tr>`;
+      `<tr><td colspan="5" style="text-align:center;color:var(--mut);padding:30px">No tasks match.</td></tr>`;
   }
 }
 function renderTeam(){
@@ -343,13 +341,13 @@ function openTask(id,col){
   $("#dt").textContent=t?"Edit task":"New task";
   $("#t_title").value=t?t.title:"";$("#t_notes").value=t?t.notes:"";
   $("#t_who").value=t?t.who:(fm&&fm!=="__none"?fm:"");$("#t_proj").value=t?t.proj:fClient;
-  $("#t_dept").value=t?t.dept:fDept;
+
   $("#t_pri").value=t?t.pri:"med";$("#t_due").value=t?t.due:"";$("#t_st").value=t?t.st:(col||"todo");
   $("#t_del").style.visibility=t?"visible":"hidden";$("#dlg").showModal();$("#t_title").focus();
 }
 $("#tf").addEventListener("submit",e=>{e.preventDefault();const title=$("#t_title").value.trim();if(!title)return;
   const prev=editId?tasks.find(x=>x.id===editId):null;
-  saveTask(editId||newId(),{title,notes:$("#t_notes").value.trim(),who:$("#t_who").value,proj:$("#t_proj").value,dept:$("#t_dept").value,ph:prev?prev.ph:"",
+  saveTask(editId||newId(),{title,notes:$("#t_notes").value.trim(),who:$("#t_who").value,proj:$("#t_proj").value,dept:prev?prev.dept:"",ph:prev?prev.ph:"",
     pri:$("#t_pri").value,due:$("#t_due").value,st:$("#t_st").value,created:prev?prev.created:Date.now(),upd:Date.now()});
   $("#dlg").close()});
 $("#t_del").addEventListener("click",()=>{const id=editId;$("#dlg").close();if(id)removeTask(id)});
