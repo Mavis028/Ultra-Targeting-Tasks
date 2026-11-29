@@ -333,7 +333,7 @@ async function saveTeam(){
   try{await db.doc("config/team").set({members:team.members,projects:team.projects})}catch(e){fail(e)}
 }
 function fail(e){const c=e&&e.code;
-  note(c==="permission-denied"?"You're not allowed to edit — sign in again.":c==="invalid_argument"?"You have view-only access — ask the owner to make you a Contributor to edit.":c==="quota_exceeded"?"The board is full. Delete some old done tasks to add more.":"Couldn't save that change. Check your connection and try again.")}
+  note(c==="permission-denied"?"The database refused the change — check the Firestore rules.":c==="invalid_argument"?"You have view-only access — ask the owner to make you a Contributor to edit.":c==="quota_exceeded"?"The board is full. Delete some old done tasks to add more.":"Couldn't save that change. Check your connection and try again.")}
 function showToast(m,fn){$("#tmsg").textContent=m;undoFn=fn;$("#toast").hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$("#toast").hidden=true;undoFn=null},6000)}
 const newId=()=>"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
@@ -412,20 +412,10 @@ function subscribe(){
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 async function startFirebase(){
   clearTimeout(timer);note("");
-  try{for(const f of["app","auth","firestore"])await loadScript(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`)}
+  try{for(const f of["app","firestore"])await loadScript(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${f}-compat.js`)}
   catch(_){note("Couldn't load the database. Check your internet connection and reload.");return}
   firebase.initializeApp(FIREBASE_CONFIG);
-  const auth=firebase.auth(),gate=$("#gate");
-  $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();$("#loginErr").textContent="";$("#loginBtn").disabled=true;
-    try{await auth.signInWithEmailAndPassword($("#lEmail").value.trim(),$("#lPass").value)}
-    catch(err){$("#loginErr").textContent=/password|credential|user/i.test(err.code||"")?"Wrong email or password.":"Couldn't sign in. Check your connection and try again."}
-    $("#loginBtn").disabled=false});
-  $("#outBtn").addEventListener("click",()=>auth.signOut().then(()=>location.reload()));
-  auth.onAuthStateChanged(u=>{
-    if(!u){gate.hidden=false;$("#outBtn").hidden=true;return}
-    gate.hidden=true;$("#outBtn").hidden=false;$("#outBtn").textContent="Sign out ("+u.email+")";
-    if(!db){db=firebase.firestore();note("Loading tasks…");subscribe()}
-  });
+  db=firebase.firestore();note("Loading tasks…");subscribe();
 }
 (async()=>{
   if(USE_FB){startFirebase();return}
